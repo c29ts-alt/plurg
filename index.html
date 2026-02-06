@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Rooftop Sniper</title>
+<style>
+html, body {
+  margin: 0;
+  overflow: hidden;
+  background: black;
+}
+canvas {
+  display: block;
+}
+#hud {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: #0f0;
+  font-family: monospace;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<div id="hud">
+  Score: <span id="score">0</span><br>
+  Ammo: <span id="ammo">5</span>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+let aiming = false;
+let ammo = 5;
+let score = 0;
+let recoil = 0;
+
+const targets = [];
+
+function spawnTarget(type) {
+  targets.push({
+    x: Math.random() * canvas.width,
+    y: canvas.height * 0.6 + Math.random() * 100,
+    speed: type === "car" ? 3 : 0.5,
+    type,
+    alive: true
+  });
+}
+
+for (let i = 0; i < 5; i++) spawnTarget("car");
+spawnTarget("speaker");
+
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "t") aiming = true;
+  if (e.key.toLowerCase() === "r") ammo = 5;
+});
+document.addEventListener("keyup", e => {
+  if (e.key.toLowerCase() === "t") aiming = false;
+});
+
+canvas.addEventListener("mousedown", shoot);
+
+function shoot() {
+  if (ammo <= 0) return;
+  ammo--;
+  recoil = aiming ? 5 : 15;
+
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+
+  targets.forEach(t => {
+    if (!t.alive) return;
+    const hitbox = t.type === "speaker" ? 30 : 40;
+    if (
+      Math.abs(t.x - cx) < hitbox &&
+      Math.abs(t.y - cy) < hitbox
+    ) {
+      t.alive = false;
+      score += t.type === "car" ? 100 : 250;
+    }
+  });
+
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("ammo").textContent = ammo;
+}
+
+function drawCity() {
+  ctx.fillStyle = "#111";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#222";
+  for (let i = 0; i < 20; i++) {
+    ctx.fillRect(i * 100, canvas.height * 0.4, 80, 300);
+  }
+}
+
+function drawTargets() {
+  targets.forEach(t => {
+    if (!t.alive) return;
+    t.x += t.speed;
+    if (t.x > canvas.width) t.x = -50;
+
+    ctx.fillStyle = t.type === "car" ? "#900" : "#ccc";
+    ctx.fillRect(t.x - 20, t.y - 10, 40, 20);
+  });
+}
+
+function drawScope() {
+  ctx.strokeStyle = "rgba(0,255,0,0.6)";
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.arc(canvas.width/2, canvas.height/2, 150, 0, Math.PI*2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/2 - 200, canvas.height/2);
+  ctx.lineTo(canvas.width/2 + 200, canvas.height/2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/2, canvas.height/2 - 200);
+  ctx.lineTo(canvas.width/2, canvas.height/2 + 200);
+  ctx.stroke();
+}
+
+function drawCrosshair() {
+  ctx.strokeStyle = "#0f0";
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/2 - 10, canvas.height/2);
+  ctx.lineTo(canvas.width/2 + 10, canvas.height/2);
+  ctx.stroke();
+}
+
+function gameLoop() {
+  ctx.save();
+  if (aiming) {
+    ctx.translate(
+      -canvas.width * 0.1,
+      -canvas.height * 0.1
+    );
+    ctx.scale(1.2, 1.2);
+  }
+
+  drawCity();
+  drawTargets();
+  ctx.restore();
+
+  if (aiming) drawScope();
+  else drawCrosshair();
+
+  if (recoil > 0) recoil--;
+
+  requestAnimationFrame(gameLoop);
+}
+
+updateHUD();
+gameLoop();
+</script>
+
+</body>
+</html>
